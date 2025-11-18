@@ -1,0 +1,197 @@
+﻿@model Kds1.Models.UserPreferences
+@{
+    ViewData["Title"] = "Fitness Antrenman Programı Oluşturucu";
+}
+
+<div class="fitness-container">
+    <div class="header-section">
+        <h1 class="main-title">
+            <span class="icon-fitness">💪</span>
+            Fitness Antrenman Programı Oluşturucu
+        </h1>
+        <p class="subtitle">TOPSIS Karar Destek Sistemi ile Kişiselleştirilmiş Antrenman Programı</p>
+    </div>
+
+    <div class="main-panel">
+        <div class="input-section">
+            <h2 class="section-title">Kullanıcı Tercihleri</h2>
+            
+            <form id="fitnessForm" class="fitness-form" method="post" asp-action="GenerateProgram">
+                @Html.AntiForgeryToken()
+                <div class="form-group">
+                    <label asp-for="Goal">Hedef</label>
+                    <select asp-for="Goal" class="form-control" required>
+                        <option value="">Seçiniz...</option>
+                        <option value="weight_loss">Kilo Verme</option>
+                        <option value="muscle_gain">Kas Kazanma</option>
+                        <option value="endurance">Dayanıklılık</option>
+                        <option value="strength">Güç Artırma</option>
+                        <option value="flexibility">Esneklik</option>
+                        <option value="general">Genel Fitness</option>
+                    </select>
+                    <span asp-validation-for="Goal" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Experience">Deneyim Seviyesi</label>
+                    <select asp-for="Experience" class="form-control" required>
+                        <option value="">Seçiniz...</option>
+                        <option value="beginner">Başlangıç</option>
+                        <option value="intermediate">Orta Seviye</option>
+                        <option value="advanced">İleri Seviye</option>
+                    </select>
+                    <span asp-validation-for="Experience" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Equipment">Ekipman</label>
+                    <select asp-for="Equipment" class="form-control" required>
+                        <option value="">Seçiniz...</option>
+                        <option value="none">Ekipman Yok (Vücut Ağırlığı)</option>
+                        <option value="basic">Temel Ekipman (Dambıl, Halter)</option>
+                        <option value="gym">Tam Donanımlı Spor Salonu</option>
+                    </select>
+                    <span asp-validation-for="Equipment" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="WeeklyHours">Haftalık Süre (Saat)</label>
+                    <input asp-for="WeeklyHours" type="number" class="form-control" min="1" max="20" value="5" required>
+                    <span asp-validation-for="WeeklyHours" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Constraints">Kısıtlamalar</label>
+                    <textarea asp-for="Constraints" class="form-control" rows="3" placeholder="Örn: Sırt ağrısı, diz problemi, hamilelik vb."></textarea>
+                </div>
+
+                <button type="submit" class="btn-generate">
+                    <span class="btn-icon">⚡</span>
+                    Program Oluştur
+                </button>
+            </form>
+
+            <div class="topsis-info">
+                <div class="topsis-icon">
+                    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                        <circle cx="100" cy="100" r="80" fill="url(#grad1)" opacity="0.1"/>
+                        <path d="M 50 100 L 100 50 L 150 100 L 100 150 Z" fill="none" stroke="url(#grad1)" stroke-width="3"/>
+                        <circle cx="100" cy="100" r="5" fill="url(#grad1)"/>
+                        <text x="100" y="180" text-anchor="middle" font-size="14" fill="#667eea" font-weight="bold">TOPSIS</text>
+                    </svg>
+                </div>
+                <p class="topsis-description">TOPSIS (Technique for Order Preference by Similarity to Ideal Solution) yöntemi ile en uygun antrenman programınızı belirliyoruz.</p>
+            </div>
+        </div>
+
+        <div class="output-section" id="outputSection" style="display: @(ViewBag.Success == true ? "block" : "none");">
+            <h2 class="section-title">Oluşturulan Antrenman Programı</h2>
+            <div id="programOutput" class="program-output">
+                @if (ViewBag.Program != null)
+                {
+                    var program = ViewBag.Program as Kds1.Models.FitnessProgram;
+                    <div class="program-header">
+                        <div class="program-info">
+                            <span class="info-badge">Hedef: @GetGoalName(program.Goal)</span>
+                            <span class="info-badge">Seviye: @GetExperienceName(program.Experience)</span>
+                            <span class="info-badge">Ekipman: @GetEquipmentName(program.Equipment)</span>
+                            <span class="info-badge">Haftalık: @program.WeeklyHours saat</span>
+                        </div>
+                        <div class="topsis-score">
+                            <span class="score-label">TOPSIS Skoru</span>
+                            <span class="score-value">@program.TopScore%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="program-sessions">
+                        @foreach (var session in program.Sessions)
+                        {
+                            <div class="session-card">
+                                <h3 class="session-title">Antrenman @session.SessionNumber</h3>
+                                <div class="exercises-list">
+                                    @foreach (var (exercise, index) in session.Exercises.Select((e, i) => (e, i)))
+                                    {
+                                        <div class="exercise-item">
+                                            <div class="exercise-header">
+                                                <span class="exercise-number">@(index + 1)</span>
+                                                <span class="exercise-name">@exercise.Name</span>
+                                                <span class="exercise-score">@exercise.Score%</span>
+                                            </div>
+                                            <div class="exercise-details">
+                                                <span class="detail-item">@exercise.Sets Set</span>
+                                                <span class="detail-item">@exercise.Reps Tekrar</span>
+                                                <span class="detail-item">@exercise.Rest Dinlenme</span>
+                                                <span class="detail-item">~@exercise.Duration dk</span>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        }
+                    </div>
+                    }
+                }
+            </div>
+            <button type="button" class="btn-reset" onclick="resetForm()">
+                <span class="btn-icon">🔄</span>
+                Yeni Program Oluştur
+            </button>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetGoalName(string goal)
+    {
+        return goal switch
+        {
+            "weight_loss" => "Kilo Verme",
+            "muscle_gain" => "Kas Kazanma",
+            "endurance" => "Dayanıklılık",
+            "strength" => "Güç Artırma",
+            "flexibility" => "Esneklik",
+            "general" => "Genel Fitness",
+            _ => goal
+        };
+    }
+
+    string GetExperienceName(string experience)
+    {
+        return experience switch
+        {
+            "beginner" => "Başlangıç",
+            "intermediate" => "Orta Seviye",
+            "advanced" => "İleri Seviye",
+            _ => experience
+        };
+    }
+
+    string GetEquipmentName(string equipment)
+    {
+        return equipment switch
+        {
+            "none" => "Ekipman Yok",
+            "basic" => "Temel Ekipman",
+            "gym" => "Tam Donanımlı Salon",
+            _ => equipment
+        };
+    }
+}
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        function resetForm() {
+            document.getElementById('fitnessForm').reset();
+            document.getElementById('outputSection').style.display = 'none';
+            document.getElementById('programOutput').innerHTML = '';
+        }
+    </script>
+}
