@@ -1,6 +1,8 @@
 ﻿@model Kds1.Models.UserPreferences
 @{
     ViewData["Title"] = "Fitness Antrenman Programı Oluşturucu";
+    var weekDays = new[] { "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar" };
+    var selectedDays = Model?.SelectedDays ?? new List<string>();
 }
 
 <div class="fitness-container">
@@ -18,6 +20,7 @@
             
             <form id="fitnessForm" class="fitness-form" method="post" asp-action="GenerateProgram">
                 @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Experience" id="experienceInput" />
                 <div class="form-group">
                     <label asp-for="Goal">Hedef</label>
                     <select asp-for="Goal" class="form-control" required>
@@ -32,15 +35,89 @@
                     <span asp-validation-for="Goal" class="text-danger"></span>
                 </div>
 
-                <div class="form-group">
-                    <label asp-for="Experience">Deneyim Seviyesi</label>
-                    <select asp-for="Experience" class="form-control" required>
-                        <option value="">Seçiniz...</option>
-                        <option value="beginner">Başlangıç</option>
-                        <option value="intermediate">Orta Seviye</option>
-                        <option value="advanced">İleri Seviye</option>
-                    </select>
-                    <span asp-validation-for="Experience" class="text-danger"></span>
+                <div id="experienceSection" class="experience-section">
+                    <div class="experience-header">
+                        <h3>Deneyim Seviyesi Testi</h3>
+                        <p>4 kısa soruyu yanıtlayın, sistem seviyenizi otomatik belirlesin.</p>
+                    </div>
+                    <div class="experience-questions">
+                        <div class="experience-question">
+                            <p>Haftada kaç gün düzenli egzersiz yapıyorsunuz?</p>
+                            <div class="experience-options">
+                                <label class="experience-option">
+                                    <input type="radio" name="experience_q1" value="0-1" data-score="1">
+                                    0-1 gün
+                                </label>
+                                <label class="experience-option">
+                                    <input type="radio" name="experience_q1" value="2-3" data-score="2">
+                                    2-3 gün
+                                </label>
+                                <label class="experience-option">
+                                    <input type="radio" name="experience_q1" value="4+" data-score="3">
+                                    4+ gün
+                                </label>
+                            </div>
+                        </div>
+                        <div class="experience-question">
+                            <p>Serbest ağırlık (dambıl/halter) egzersizlerinde kendinizi nasıl hissedersiniz?</p>
+                            <div class="experience-options">
+                                <label class="experience-option">
+                                    <input type="radio" name="experience_q2" value="newbie" data-score="1">
+                                    İlk kez deneyeceğim
+                                </label>
+                                <label class="experience-option">
+                                    <input type="radio" name="experience_q2" value="comfortable" data-score="2">
+                                    Temel hareketleri biliyorum
+                                </label>
+                                <label class="experience-option">
+                                    <input type="radio" name="experience_q2" value="advanced" data-score="3">
+                                    İleri seviye programlar uyguladım
+                                </label>
+                            </div>
+                        </div>
+                        <div class="experience-question">
+                            <p>Yüksek yoğunluklu antrenman (HIIT) sonrası toparlanma süreniz nasıl?</p>
+                            <div class="experience-options">
+                                <label class="experience-option">
+                                    <input type="radio" name="experience_q3" value="long" data-score="1">
+                                    Uzun süre nefeslenmem gerekir
+                                </label>
+                                <label class="experience-option">
+                                    <input type="radio" name="experience_q3" value="moderate" data-score="2">
+                                    Birkaç dakika içinde hazırım
+                                </label>
+                                <label class="experience-option">
+                                    <input type="radio" name="experience_q3" value="short" data-score="3">
+                                    Hızla toparlanırım
+                                </label>
+                            </div>
+                        </div>
+                        <div class="experience-question">
+                            <p>Temel hareket formlarına (squat, deadlift, bench press) hakimiyetiniz nedir?</p>
+                            <div class="experience-options">
+                                <label class="experience-option">
+                                    <input type="radio" name="experience_q4" value="low" data-score="1">
+                                    Yeni öğreniyorum
+                                </label>
+                                <label class="experience-option">
+                                    <input type="radio" name="experience_q4" value="medium" data-score="2">
+                                    Güvenli şekilde uygulayabiliyorum
+                                </label>
+                                <label class="experience-option">
+                                    <input type="radio" name="experience_q4" value="high" data-score="3">
+                                    Gelişmiş varyasyonlar uygulayabiliyorum
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="experience-result">
+                        <div class="result-text">
+                            <span id="experienceResultLabel">Soruları yanıtlayarak seviyenizi öğrenin.</span>
+                            <span asp-validation-for="Experience" class="text-danger d-block"></span>
+                            <span id="experienceError" class="text-danger small"></span>
+                        </div>
+                        <span id="experienceResultBadge" class="level-badge" data-level="none">Belirlenmedi</span>
+                    </div>
                 </div>
 
                 <div class="form-group">
@@ -55,9 +132,25 @@
                 </div>
 
                 <div class="form-group">
-                    <label asp-for="WeeklyHours">Haftalık Süre (Saat)</label>
-                    <input asp-for="WeeklyHours" type="number" class="form-control" min="1" max="20" value="5" required>
-                    <span asp-validation-for="WeeklyHours" class="text-danger"></span>
+                    <label asp-for="WeeklyDays">Haftalık Antrenman Gün Sayısı</label>
+                    <input asp-for="WeeklyDays" type="number" class="form-control" min="1" max="7" step="1" required>
+                    <span asp-validation-for="WeeklyDays" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="SelectedDays">Hangi günlerde antrenman yapacaksınız?</label>
+                    <div class="day-selector" id="daySelector">
+                        @foreach (var day in weekDays)
+                        {
+                            var isChecked = selectedDays.Contains(day);
+                            <label class="day-checkbox">
+                                <input type="checkbox" name="SelectedDays" value="@day" @(isChecked ? "checked" : "")>
+                                <span>@day</span>
+                            </label>
+                        }
+                    </div>
+                    <span asp-validation-for="SelectedDays" class="text-danger d-block"></span>
+                    <span id="daysError" class="text-danger small"></span>
                 </div>
 
                 <div class="form-group">
@@ -93,49 +186,59 @@
         <div class="output-section" id="outputSection" style="display: @(ViewBag.Success == true ? "block" : "none");">
             <h2 class="section-title">Oluşturulan Antrenman Programı</h2>
             <div id="programOutput" class="program-output">
-                @if (ViewBag.Program != null)
+                @if (ViewBag.Program is Kds1.Models.FitnessProgram program)
                 {
-                    var program = ViewBag.Program as Kds1.Models.FitnessProgram;
                     <div class="program-header">
                         <div class="program-info">
                             <span class="info-badge">Hedef: @GetGoalName(program.Goal)</span>
                             <span class="info-badge">Seviye: @GetExperienceName(program.Experience)</span>
                             <span class="info-badge">Ekipman: @GetEquipmentName(program.Equipment)</span>
-                            <span class="info-badge">Haftalık: @program.WeeklyHours saat</span>
+                            <span class="info-badge">Haftalık: @program.WeeklyDays gün</span>
                         </div>
                         <div class="topsis-score">
                             <span class="score-label">TOPSIS Skoru</span>
                             <span class="score-value">@program.TopScore%</span>
                         </div>
-                    </div>
+</div>
                     
-                    <div class="program-sessions">
-                        @foreach (var session in program.Sessions)
-                        {
-                            <div class="session-card">
-                                <h3 class="session-title">Antrenman @session.SessionNumber</h3>
-                                <div class="exercises-list">
-                                    @foreach (var (exercise, index) in session.Exercises.Select((e, i) => (e, i)))
-                                    {
-                                        <div class="exercise-item">
-                                            <div class="exercise-header">
-                                                <span class="exercise-number">@(index + 1)</span>
-                                                <span class="exercise-name">@exercise.Name</span>
-                                                <span class="exercise-score">@exercise.Score%</span>
+                    var sessions = program.Sessions ?? new List<Kds1.Models.Session>();
+                    if (sessions.Any())
+                    {
+                        <div class="program-sessions">
+                            @foreach (var session in sessions)
+                            {
+                                <div class="session-card">
+                                    <h3 class="session-title">
+                                        Antrenman @session.SessionNumber
+                                        @if (!string.IsNullOrWhiteSpace(session.DayName))
+                                        {
+                                            <span class="session-day">@session.DayName</span>
+                                        }
+                                    </h3>
+                                    <div class="exercises-list">
+                                        @{
+                                            var exercises = session.Exercises ?? new List<Kds1.Models.ProgramExercise>();
+                                        }
+                                        @foreach (var (exercise, index) in exercises.Select((e, i) => (e, i)))
+                                        {
+                                            <div class="exercise-item">
+                                                <div class="exercise-header">
+                                                    <span class="exercise-number">@(index + 1)</span>
+                                                    <span class="exercise-name">@exercise.Name</span>
+                                                    <span class="exercise-score">@exercise.Score%</span>
+                                                </div>
+                                                <div class="exercise-details">
+                                                    <span class="detail-item">@exercise.Sets Set</span>
+                                                    <span class="detail-item">@exercise.Reps Tekrar</span>
+                                                    <span class="detail-item">@exercise.Rest Dinlenme</span>
+                                                    <span class="detail-item">~@exercise.Duration dk</span>
+                                                </div>
                                             </div>
-                                            <div class="exercise-details">
-                                                <span class="detail-item">@exercise.Sets Set</span>
-                                                <span class="detail-item">@exercise.Reps Tekrar</span>
-                                                <span class="detail-item">@exercise.Rest Dinlenme</span>
-                                                <span class="detail-item">~@exercise.Duration dk</span>
-                                            </div>
-                                        </div>
-                                    }
+                                        }
+                                    </div>
                                 </div>
-                            </div>
-                        }
-                        }
-                    </div>
+                            }
+                        </div>
                     }
                 }
             </div>
@@ -188,10 +291,150 @@
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
     <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const form = document.getElementById('fitnessForm');
+            const questionGroups = document.querySelectorAll('.experience-question');
+            const experienceInput = document.getElementById('experienceInput');
+            const experienceResultLabel = document.getElementById('experienceResultLabel');
+            const experienceResultBadge = document.getElementById('experienceResultBadge');
+            const experienceError = document.getElementById('experienceError');
+            const weeklyDaysInput = document.getElementById('WeeklyDays');
+            const dayCheckboxes = document.querySelectorAll('#daySelector input[type="checkbox"]');
+            const daysError = document.getElementById('daysError');
+            const daySelector = document.getElementById('daySelector');
+            const levelLabels = {
+                beginner: 'Başlangıç',
+                intermediate: 'Orta Seviye',
+                advanced: 'İleri Seviye'
+            };
+
+            function resetExperienceSection() {
+                questionGroups.forEach(group => {
+                    group.querySelectorAll('input').forEach(input => input.checked = false);
+                });
+                experienceInput.value = '';
+                experienceResultLabel.textContent = 'Soruları yanıtlayarak seviyenizi öğrenin.';
+                experienceResultBadge.textContent = 'Belirlenmedi';
+                experienceResultBadge.dataset.level = 'none';
+                experienceError.textContent = '';
+            }
+
+            function resetDaySelection() {
+                dayCheckboxes.forEach(cb => cb.checked = false);
+                daysError.textContent = '';
+            }
+
+            function updateExperienceLevel() {
+                const answers = [];
+                questionGroups.forEach(group => {
+                    const selected = group.querySelector('input:checked');
+                    if (selected) {
+                        answers.push(Number(selected.dataset.score));
+                    }
+                });
+
+                if (answers.length === questionGroups.length) {
+                    const avg = answers.reduce((sum, value) => sum + value, 0) / answers.length;
+                    let level = 'beginner';
+                    if (avg >= 2.5) {
+                        level = 'advanced';
+                    } else if (avg >= 1.8) {
+                        level = 'intermediate';
+                    }
+                    experienceInput.value = level;
+                    experienceResultLabel.textContent = 'Deneyim seviyeniz belirlendi:';
+                    experienceResultBadge.textContent = levelLabels[level];
+                    experienceResultBadge.dataset.level = level;
+                    experienceError.textContent = '';
+                } else {
+                    experienceInput.value = '';
+                    experienceResultLabel.textContent = 'Tüm soruları yanıtlayarak seviyenizi belirleyin.';
+                    experienceResultBadge.textContent = 'Belirlenmedi';
+                    experienceResultBadge.dataset.level = 'none';
+                }
+            }
+
+            function getSelectedDays() {
+                return Array.from(dayCheckboxes)
+                    .filter(cb => cb.checked)
+                    .map(cb => cb.value);
+            }
+
+            function validateDays(showError = true) {
+                const required = parseInt(weeklyDaysInput.value || '0', 10);
+                const selected = getSelectedDays();
+                let error = '';
+
+                if (required > 0) {
+                    if (selected.length > required) {
+                        error = `En fazla ${required} gün seçebilirsiniz.`;
+                    } else if (selected.length < required) {
+                        error = `Lütfen ${required} gün seçin. (${selected.length}/${required})`;
+                    }
+                }
+
+                if (showError) {
+                    daysError.textContent = error;
+                }
+
+                return error === '';
+            }
+
+            questionGroups.forEach(group => {
+                group.querySelectorAll('input').forEach(input => {
+                    input.addEventListener('change', updateExperienceLevel);
+                });
+            });
+
+            dayCheckboxes.forEach(cb => {
+                cb.addEventListener('change', function () {
+                    const required = parseInt(weeklyDaysInput.value || '0', 10);
+                    const selected = getSelectedDays();
+                    if (required > 0 && selected.length > required) {
+                        cb.checked = false;
+                        validateDays();
+                        return;
+                    }
+                    validateDays();
+                });
+            });
+
+            weeklyDaysInput.addEventListener('input', function () {
+                validateDays();
+            });
+
+            form.addEventListener('submit', function (e) {
+                let valid = true;
+                if (!experienceInput.value) {
+                    experienceError.textContent = 'Lütfen soruları yanıtlayarak deneyim seviyenizi belirleyin.';
+                    document.getElementById('experienceSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    valid = false;
+                }
+
+                if (!validateDays()) {
+                    daySelector.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    valid = false;
+                }
+
+                if (!valid) {
+                    e.preventDefault();
+                }
+            });
+
+            window.resetExperienceSection = resetExperienceSection;
+            window.resetDaySelection = resetDaySelection;
+        });
+
         function resetForm() {
             document.getElementById('fitnessForm').reset();
             document.getElementById('outputSection').style.display = 'none';
             document.getElementById('programOutput').innerHTML = '';
+            if (typeof window.resetExperienceSection === 'function') {
+                window.resetExperienceSection();
+            }
+            if (typeof window.resetDaySelection === 'function') {
+                window.resetDaySelection();
+            }
         }
     </script>
 }

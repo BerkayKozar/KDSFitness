@@ -31,7 +31,11 @@ namespace Kds1.Models
         public string Equipment { get; set; } = string.Empty;
 
         [Required]
-        public double WeeklyHours { get; set; }
+        public double WeeklyDays { get; set; }
+
+        [Required]
+        [StringLength(200)]
+        public string SelectedDays { get; set; } = string.Empty;
 
         [Required]
         public int SessionsPerWeek { get; set; }
@@ -49,4 +53,5 @@ namespace Kds1.Models
         public virtual ICollection<SessionEntity> Sessions { get; set; } = new List<SessionEntity>();
     }
 }
+
 

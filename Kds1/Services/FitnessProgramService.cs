@@ -14,6 +14,10 @@ namespace Kds1.Services
     {
         private readonly TOPSISService _topsisService;
         private readonly ApplicationDbContext _context;
+        private static readonly string[] WeekDays = new[]
+        {
+            "Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"
+        };
 
         public FitnessProgramService(TOPSISService topsisService, ApplicationDbContext context)
         {
@@ -134,7 +138,8 @@ namespace Kds1.Services
             string goal = userPreference.Goal;
             string experience = userPreference.Experience;
             string equipment = userPreference.Equipment;
-            double weeklyHours = userPreference.WeeklyHours;
+            double weeklyDays = Math.Max(1, userPreference.WeeklyDays);
+            var selectedDays = NormalizeSelectedDays(ParseCsv(userPreference.SelectedDays), (int)Math.Round(weeklyDays));
             string constraints = (userPreference.Constraints ?? "").ToLower();
 
             // Hedef için egzersizleri al
@@ -156,6 +161,9 @@ namespace Kds1.Services
             double[][] decisionMatrix = new double[exercises.Count][];
             var (intensityMult, difficultyMult, durationMult) = _experienceMultipliers[experience];
 
+            int sessionsPerWeek = selectedDays.Count;
+            double availableMinutesPerSession = Math.Max(30, (weeklyDays * 60) / sessionsPerWeek);
+
             for (int i = 0; i < exercises.Count; i++)
             {
                 Exercise exercise = exercises[i];
@@ -165,8 +173,7 @@ namespace Kds1.Services
                 double equipmentScore = GetEquipmentScore(equipment, exercise);
 
                 // Süre uyumu hesapla
-                double availableMinutes = (weeklyHours / 3) * 60; // Haftada 3 oturum varsayımı
-                double durationMatch = 10 - Math.Abs(adjustedDuration - availableMinutes) / 10;
+                double durationMatch = 10 - Math.Abs(adjustedDuration - availableMinutesPerSession) / 10;
 
                 decisionMatrix[i] = new double[]
                 {
@@ -196,7 +203,6 @@ namespace Kds1.Services
             var rankings = _topsisService.RankAlternatives(scores);
 
             // Program için egzersizleri seç
-            int sessionsPerWeek = 3;
             int exercisesPerSession = experience switch
             {
                 "beginner" => 4,
@@ -210,7 +216,7 @@ namespace Kds1.Services
             // En iyi egzersizleri oturumlara dağıt
             for (int session = 0; session < sessionsPerWeek; session++)
             {
-                Session sessionObj = new() { SessionNumber = session + 1 };
+                Session sessionObj = new() { SessionNumber = session + 1, DayName = selectedDays[session] };
                 int count = 0;
 
                 foreach (var (index, score) in rankings)
@@ -260,7 +266,8 @@ namespace Kds1.Services
                 Goal = goal,
                 Experience = experience,
                 Equipment = equipment,
-                WeeklyHours = weeklyHours,
+                WeeklyDays = weeklyDays,
+                SelectedDays = string.Join(",", selectedDays),
                 SessionsPerWeek = sessionsPerWeek,
                 ExercisesPerSession = exercisesPerSession,
                 TopScore = Math.Round(rankings[0].score * 100, 1),
@@ -273,6 +280,7 @@ namespace Kds1.Services
                 var sessionEntity = new SessionEntity
                 {
                     SessionNumber = session.SessionNumber,
+                    DayName = session.DayName,
                     Exercises = session.Exercises.Select(ex => new ProgramExerciseEntity
                     {
                         Name = ex.Name,
@@ -297,12 +305,16 @@ namespace Kds1.Services
         /// </summary>
         public FitnessProgram GenerateProgram(UserPreferences preferences)
         {
+            var desiredDays = (int)Math.Round(preferences.WeeklyDays);
+            var selectedDaysInput = NormalizeSelectedDays(preferences.SelectedDays, desiredDays);
+
             var userPreference = new UserPreference
             {
                 Goal = preferences.Goal,
                 Experience = preferences.Experience,
                 Equipment = preferences.Equipment,
-                WeeklyHours = preferences.WeeklyHours,
+                WeeklyDays = preferences.WeeklyDays,
+                SelectedDays = string.Join(",", selectedDaysInput),
                 Constraints = preferences.Constraints,
                 CreatedAt = DateTime.Now
             };
@@ -310,7 +322,8 @@ namespace Kds1.Services
             string goal = userPreference.Goal;
             string experience = userPreference.Experience;
             string equipment = userPreference.Equipment;
-            double weeklyHours = userPreference.WeeklyHours;
+            double weeklyDays = Math.Max(1, userPreference.WeeklyDays);
+            var selectedDays = selectedDaysInput;
             string constraints = (userPreference.Constraints ?? "").ToLower();
 
             // Get exercises for the goal
@@ -332,6 +345,9 @@ namespace Kds1.Services
             double[][] decisionMatrix = new double[exercises.Count][];
             var (intensityMult, difficultyMult, durationMult) = _experienceMultipliers[experience];
 
+            int sessionsPerWeek = selectedDays.Count;
+            double availableMinutesPerSession = Math.Max(30, (weeklyDays * 60) / sessionsPerWeek);
+
             for (int i = 0; i < exercises.Count; i++)
             {
                 Exercise exercise = exercises[i];
@@ -341,8 +357,7 @@ namespace Kds1.Services
                 double equipmentScore = GetEquipmentScore(equipment, exercise);
 
                 // Calculate duration match
-                double availableMinutes = (weeklyHours / 3) * 60;
-                double durationMatch = 10 - Math.Abs(adjustedDuration - availableMinutes) / 10;
+                double durationMatch = 10 - Math.Abs(adjustedDuration - availableMinutesPerSession) / 10;
 
                 decisionMatrix[i] = new double[]
                 {
@@ -371,7 +386,6 @@ namespace Kds1.Services
             var rankings = _topsisService.RankAlternatives(scores);
 
             // Select top exercises for the program
-            int sessionsPerWeek = 3;
             int exercisesPerSession = experience switch
             {
                 "beginner" => 4,
@@ -384,7 +398,7 @@ namespace Kds1.Services
 
             for (int session = 0; session < sessionsPerWeek; session++)
             {
-                Session sessionObj = new() { SessionNumber = session + 1 };
+                Session sessionObj = new() { SessionNumber = session + 1, DayName = selectedDays[session] };
                 int count = 0;
 
                 foreach (var (index, score) in rankings)
@@ -432,12 +446,66 @@ namespace Kds1.Services
                 Goal = goal,
                 Experience = experience,
                 Equipment = equipment,
-                WeeklyHours = weeklyHours,
+                WeeklyDays = weeklyDays,
                 SessionsPerWeek = sessionsPerWeek,
                 ExercisesPerSession = exercisesPerSession,
                 Sessions = sessions,
+                SelectedDays = selectedDays,
                 TopScore = Math.Round(rankings[0].score * 100, 1)
             };
+        }
+
+        private static List<string> NormalizeSelectedDays(IEnumerable<string>? selectedDays, int desiredCount)
+        {
+            var normalized = (selectedDays ?? Enumerable.Empty<string>())
+                .Select(NormalizeDayName)
+                .Where(d => !string.IsNullOrWhiteSpace(d))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(d => Array.IndexOf(WeekDays, d) switch
+                {
+                    -1 => int.MaxValue,
+                    var idx => idx
+                })
+                .ToList();
+
+            desiredCount = Math.Clamp(desiredCount, 1, WeekDays.Length);
+
+            if (normalized.Count < desiredCount)
+            {
+                foreach (var day in WeekDays)
+                {
+                    if (normalized.Count >= desiredCount) break;
+                    if (!normalized.Any(d => d.Equals(day, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        normalized.Add(day);
+                    }
+                }
+            }
+            else if (normalized.Count > desiredCount)
+            {
+                normalized = normalized.Take(desiredCount).ToList();
+            }
+
+            return normalized;
+        }
+
+        private static IEnumerable<string> ParseCsv(string? csv)
+        {
+            return string.IsNullOrWhiteSpace(csv)
+                ? Enumerable.Empty<string>()
+                : csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        }
+
+        private static string NormalizeDayName(string? day)
+        {
+            if (string.IsNullOrWhiteSpace(day))
+            {
+                return string.Empty;
+            }
+
+            var trimmed = day.Trim();
+            var match = WeekDays.FirstOrDefault(d => d.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+            return match ?? char.ToUpper(trimmed[0]) + trimmed.Substring(1).ToLower();
         }
     }
 }

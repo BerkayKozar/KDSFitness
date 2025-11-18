@@ -4,6 +4,8 @@ using Kds1.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Kds1.Controllers
 {
@@ -25,15 +27,23 @@ namespace Kds1.Controllers
 
         public IActionResult Index()
         {
-            return View(new UserPreferences { WeeklyHours = 5 });
+            return View(new UserPreferences { WeeklyDays = 4, SelectedDays = new List<string>() });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> GenerateProgram(UserPreferences model)
         {
+            model.SelectedDays ??= new List<string>();
             if (!ModelState.IsValid)
             {
+                return View("Index", model);
+            }
+
+            int desiredDays = (int)Math.Round(model.WeeklyDays);
+            if (model.SelectedDays.Count != desiredDays)
+            {
+                ModelState.AddModelError("SelectedDays", $"Lütfen tam olarak {desiredDays} gün seçin.");
                 return View("Index", model);
             }
 
@@ -45,7 +55,8 @@ namespace Kds1.Controllers
                     Goal = model.Goal,
                     Experience = model.Experience,
                     Equipment = model.Equipment,
-                    WeeklyHours = model.WeeklyHours,
+                    WeeklyDays = model.WeeklyDays,
+                    SelectedDays = string.Join(",", model.SelectedDays),
                     Constraints = model.Constraints,
                     CreatedAt = DateTime.Now
                 };
@@ -62,13 +73,15 @@ namespace Kds1.Controllers
                     Goal = program.Goal,
                     Experience = program.Experience,
                     Equipment = program.Equipment,
-                    WeeklyHours = program.WeeklyHours,
+                    WeeklyDays = program.WeeklyDays,
+                    SelectedDays = SplitDays(program.SelectedDays),
                     SessionsPerWeek = program.SessionsPerWeek,
                     ExercisesPerSession = program.ExercisesPerSession,
                     TopScore = program.TopScore,
                     Sessions = program.Sessions.Select(s => new Session
                     {
                         SessionNumber = s.SessionNumber,
+                        DayName = s.DayName,
                         Exercises = s.Exercises.Select(e => new ProgramExercise
                         {
                             Name = e.Name,
@@ -88,7 +101,16 @@ namespace Kds1.Controllers
                     "Fitness programı oluşturuldu: ProgramId={ProgramId}, Hedef={Goal}",
                     program.Id, program.Goal);
 
-                return View("Index");
+                var nextModel = new UserPreferences
+                {
+                    Goal = model.Goal,
+                    Equipment = model.Equipment,
+                    Constraints = model.Constraints,
+                    WeeklyDays = model.WeeklyDays,
+                    SelectedDays = new List<string>(model.SelectedDays)
+                };
+
+                return View("Index", nextModel);
             }
             catch (Exception ex)
             {
@@ -96,6 +118,16 @@ namespace Kds1.Controllers
                 ModelState.AddModelError("", "Program oluşturulurken bir hata oluştu: " + ex.Message);
                 return View("Index", model);
             }
+        }
+
+        private static List<string> SplitDays(string? csv)
+        {
+            return string.IsNullOrWhiteSpace(csv)
+                ? new List<string>()
+                : csv.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                     .Select(d => d.Trim())
+                     .Where(d => !string.IsNullOrWhiteSpace(d))
+                     .ToList();
         }
 
         public IActionResult Privacy()

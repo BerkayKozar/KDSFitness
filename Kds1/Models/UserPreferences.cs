@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Collections.Generic;
 
 namespace Kds1.Models
 {
@@ -19,13 +20,17 @@ namespace Kds1.Models
         [Display(Name = "Ekipman")]
         public string Equipment { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Haftalık süre zorunludur")]
-        [Range(1, 20, ErrorMessage = "Haftalık süre 1-20 saat arasında olmalıdır")]
-        [Display(Name = "Haftalık Süre (Saat)")]
-        public double WeeklyHours { get; set; } = 5;
+        [Required(ErrorMessage = "Haftalık gün sayısı zorunludur")]
+        [Range(1, 7, ErrorMessage = "Haftalık gün sayısı 1-7 arasında olmalıdır")]
+        [Display(Name = "Haftalık Antrenman Gün Sayısı")]
+        public double WeeklyDays { get; set; } = 4;
+
+        [Display(Name = "Antrenman Günleri")]
+        public List<string> SelectedDays { get; set; } = new();
 
         [Display(Name = "Kısıtlamalar")]
         public string? Constraints { get; set; }
     }
 }
+
 

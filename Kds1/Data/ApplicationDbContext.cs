@@ -37,8 +37,9 @@ namespace Kds1.Data
                 entity.Property(e => e.Goal).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.Experience).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.Equipment).IsRequired().HasMaxLength(50);
-                entity.Property(e => e.WeeklyHours).IsRequired();
+                entity.Property(e => e.WeeklyDays).IsRequired();
                 entity.Property(e => e.Constraints).HasMaxLength(500);
+                entity.Property(e => e.SelectedDays).IsRequired().HasMaxLength(200);
                 entity.Property(e => e.CreatedAt).IsRequired();
             });
 
@@ -50,8 +51,9 @@ namespace Kds1.Data
                 entity.Property(e => e.Goal).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.Experience).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.Equipment).IsRequired().HasMaxLength(50);
-                entity.Property(e => e.WeeklyHours).IsRequired();
+                entity.Property(e => e.WeeklyDays).IsRequired();
                 entity.Property(e => e.TopScore).IsRequired();
+                entity.Property(e => e.SelectedDays).IsRequired().HasMaxLength(200);
                 entity.Property(e => e.CreatedAt).IsRequired();
 
                 // UserPreference ile ilişki
@@ -67,6 +69,7 @@ namespace Kds1.Data
                 entity.ToTable("Sessions");
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.SessionNumber).IsRequired();
+                entity.Property(e => e.DayName).HasMaxLength(50);
 
                 // FitnessProgram ile ilişki
                 entity.HasOne(e => e.FitnessProgram)
@@ -96,4 +99,5 @@ namespace Kds1.Data
         }
     }
 }
+
 

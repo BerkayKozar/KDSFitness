@@ -10,11 +10,13 @@ namespace Kds1.Models
         public string Goal { get; set; } = string.Empty;
         public string Experience { get; set; } = string.Empty;
         public string Equipment { get; set; } = string.Empty;
-        public double WeeklyHours { get; set; }
+        public double WeeklyDays { get; set; }
+        public List<string> SelectedDays { get; set; } = new List<string>();
         public int SessionsPerWeek { get; set; }
         public int ExercisesPerSession { get; set; }
         public List<Session> Sessions { get; set; } = new List<Session>();
         public double TopScore { get; set; }
     }
 }
+
 

@@ -21,8 +21,12 @@ namespace Kds1.Models
         [Required]
         public int SessionNumber { get; set; }
 
+        [StringLength(50)]
+        public string? DayName { get; set; }
+
         // Navigation property
         public virtual ICollection<ProgramExerciseEntity> Exercises { get; set; } = new List<ProgramExerciseEntity>();
     }
 }
+
 

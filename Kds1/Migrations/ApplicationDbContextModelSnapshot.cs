@@ -51,6 +51,11 @@ namespace Kds1.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("SelectedDays")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("SessionsPerWeek")
                         .HasColumnType("int");
 
@@ -60,7 +65,7 @@ namespace Kds1.Migrations
                     b.Property<int>("UserPreferenceId")
                         .HasColumnType("int");
 
-                    b.Property<double>("WeeklyHours")
+                    b.Property<double>("WeeklyDays")
                         .HasColumnType("float");
 
                     b.HasKey("Id");
@@ -120,6 +125,10 @@ namespace Kds1.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("DayName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<int>("FitnessProgramId")
                         .HasColumnType("int");
 
@@ -163,7 +172,12 @@ namespace Kds1.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<double>("WeeklyHours")
+                    b.Property<string>("SelectedDays")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<double>("WeeklyDays")
                         .HasColumnType("float");
 
                     b.HasKey("Id");

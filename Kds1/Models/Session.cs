@@ -8,7 +8,9 @@ namespace Kds1.Models
     public class Session
     {
         public int SessionNumber { get; set; }
+        public string? DayName { get; set; }
         public List<ProgramExercise> Exercises { get; set; } = new List<ProgramExercise>();
     }
 }
+
 
